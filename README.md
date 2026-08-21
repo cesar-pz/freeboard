@@ -1,0 +1,60 @@
+# Freeboard
+
+A minimal classroom whiteboard that runs entirely in the browser — no accounts,
+no server, no saved data. Students open the page and draw.
+
+## Tools
+
+| Tool | Key | Notes |
+| --- | --- | --- |
+| Pen | `P` | Freehand |
+| Line | `L` | Hold `Shift` to snap to 45° |
+| Rectangle | `R` | Hold `Shift` for a square |
+| Square | `S` | Always square |
+| Circle | `C` | Click the **centre**, drag outwards |
+| Text | `T` | Click, type, then `Esc` (or click away) to place it. Comfortaa only |
+| Eraser | `E` | Click or drag over a shape to remove the whole shape |
+
+Other shortcuts: `Ctrl/⌘+Z` undo, `Ctrl/⌘+Shift+Z` redo, `O` toggle the origin,
+`Ctrl/⌘+S` download the PNG.
+
+## Colours and thickness
+
+Five preset colours (black, red, blue, green, yellow) plus a collapsible custom
+picker with R/G/B sliders, numeric fields, and a hex box. Four stroke
+thicknesses; the same setting also scales text (16 / 24 / 36 / 56 px).
+
+## The origin
+
+A faint crosshair marks the centre of the board. It is visible when the page
+loads, hides itself as soon as a student draws, and can be toggled back on with
+the crosshair button or `O`. **It is never included in the exported PNG.**
+
+## Download
+
+The download button exports the whole board at 2× resolution on a solid white
+background, centred on the origin — so every student's PNG has the same
+dimensions and the same centre point.
+
+Nothing is stored: reloading the page clears the board.
+
+## Hosting on GitHub Pages
+
+1. Create an empty repository on GitHub.
+2. Push this folder to it:
+   ```
+   git remote add origin git@github.com:<user>/<repo>.git
+   git push -u origin main
+   ```
+3. In the repository, go to **Settings → Pages**, set **Source** to
+   *Deploy from a branch*, branch `main`, folder `/ (root)`, and save.
+
+The board will be live at `https://<user>.github.io/<repo>/` within a minute or
+two. Comfortaa loads from Google Fonts; if a school network blocks that, the
+page falls back to the system rounded sans-serif.
+
+## Files
+
+- `index.html` — markup and toolbar
+- `styles.css` — theme
+- `app.js` — canvas, tools, history, export

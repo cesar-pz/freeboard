@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Freeboard</title>
+<meta name="description" content="A minimal classroom whiteboard." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23111'/><circle cx='16' cy='16' r='5' fill='none' stroke='%23fff' stroke-width='2'/></svg>" />
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="board"></canvas>
+</div>
+
+<div id="rgbPanel" class="panel" hidden>
+  <div class="panel-row">
+    <span class="panel-title">Custom color</span>
+    <span class="preview" id="rgbPreview"></span>
+  </div>
+  <label class="slider-row"><span class="ch">R</span><input type="range" id="sr" min="0" max="255" value="17" /><input type="number" id="nr" min="0" max="255" value="17" /></label>
+  <label class="slider-row"><span class="ch">G</span><input type="range" id="sg" min="0" max="255" value="17" /><input type="number" id="ng" min="0" max="255" value="17" /></label>
+  <label class="slider-row"><span class="ch">B</span><input type="range" id="sb" min="0" max="255" value="17" /><input type="number" id="nb" min="0" max="255" value="17" /></label>
+  <label class="hex-row"><span class="ch">#</span><input type="text" id="hex" maxlength="7" spellcheck="false" value="#111111" /></label>
+</div>
+
+<div id="toolbar">
+  <div class="group" data-role="tools">
+    <button class="btn tool is-on" data-tool="pen" title="Pen (P)" aria-label="Pen">
+      <svg viewBox="0 0 24 24"><path d="M4 20h3.2L18.6 8.6a2.26 2.26 0 0 0-3.2-3.2L4 16.8V20z"/><path d="M14.4 6.6l3 3"/></svg>
+    </button>
+    <button class="btn tool" data-tool="line" title="Line (L)" aria-label="Line">
+      <svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg>
+    </button>
+    <button class="btn tool" data-tool="rect" title="Rectangle (R)" aria-label="Rectangle">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="1"/></svg>
+    </button>
+    <button class="btn tool" data-tool="square" title="Square (S)" aria-label="Square">
+      <svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1"/></svg>
+    </button>
+    <button class="btn tool" data-tool="circle" title="Circle (C)" aria-label="Circle">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg>
+    </button>
+    <button class="btn tool" data-tool="text" title="Text (T)" aria-label="Text">
+      <svg viewBox="0 0 24 24"><path d="M5 6.5h14M12 6.5V19"/></svg>
+    </button>
+    <button class="btn tool" data-tool="eraser" title="Eraser (E)" aria-label="Eraser">
+      <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M14.8 4.7l4.5 4.5-7.3 7.3H6.6l-2.9-2.9z"/></svg>
+    </button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="group" data-role="widths">
+    <button class="btn dot" data-width="2" title="Thin" aria-label="Thin"><i style="width:4px;height:4px"></i></button>
+    <button class="btn dot is-on" data-width="4" title="Medium" aria-label="Medium"><i style="width:7px;height:7px"></i></button>
+    <button class="btn dot" data-width="8" title="Thick" aria-label="Thick"><i style="width:11px;height:11px"></i></button>
+    <button class="btn dot" data-width="16" title="Extra thick" aria-label="Extra thick"><i style="width:16px;height:16px"></i></button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="group" data-role="colors">
+    <button class="swatch is-on" data-color="#111111" style="--c:#111111" title="Black" aria-label="Black"></button>
+    <button class="swatch" data-color="#e0342b" style="--c:#e0342b" title="Red" aria-label="Red"></button>
+    <button class="swatch" data-color="#2b6ce0" style="--c:#2b6ce0" title="Blue" aria-label="Blue"></button>
+    <button class="swatch" data-color="#1f9d55" style="--c:#1f9d55" title="Green" aria-label="Green"></button>
+    <button class="swatch" data-color="#f0b323" style="--c:#f0b323" title="Yellow" aria-label="Yellow"></button>
+    <button class="swatch custom" id="customSwatch" title="Custom color" aria-label="Custom color" aria-expanded="false"></button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="group" data-role="actions">
+    <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+      <svg viewBox="0 0 24 24"><path d="M4.5 9h11a4.5 4.5 0 0 1 0 9H9"/><path d="M8 5L4.5 9 8 13"/></svg>
+    </button>
+    <button class="btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+      <svg viewBox="0 0 24 24"><path d="M19.5 9h-11a4.5 4.5 0 0 0 0 9H15"/><path d="M16 5l3.5 4L16 13"/></svg>
+    </button>
+    <button class="btn is-on" id="originBtn" title="Show origin (O)" aria-label="Show origin" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg>
+    </button>
+    <button class="btn" id="clearBtn" title="Clear board" aria-label="Clear board">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13"/></svg>
+    </button>
+    <button class="btn primary" id="saveBtn" title="Download PNG (Ctrl+S)" aria-label="Download PNG">
+      <svg viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
