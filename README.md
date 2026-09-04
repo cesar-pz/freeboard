@@ -16,7 +16,14 @@ no server, no saved data. Students open the page and draw.
 | Eraser | `E` | Click or drag over a shape to remove the whole shape |
 
 Other shortcuts: `Ctrl/⌘+Z` undo, `Ctrl/⌘+Shift+Z` redo, `O` toggle the origin,
-`Ctrl/⌘+S` download the PNG.
+`[` / `]` previous / next page, `Ctrl/⌘+S` download the PNG.
+
+## Pages
+
+The strip at the top holds up to 12 pages, each a separate board with its own
+drawing and its own undo/redo history. `+` adds a page, the numbered tabs (or
+`[` / `]`) switch between them, and `−` deletes the current one. Tools, colour,
+thickness, and the origin toggle are shared across every page.
 
 ## Colours and thickness
 
@@ -32,9 +39,10 @@ the crosshair button or `O`. **It is never included in the exported PNG.**
 
 ## Download
 
-The download button exports the whole board at 2× resolution on a solid white
-background, centred on the origin — so every student's PNG has the same
-dimensions and the same centre point.
+The download button exports every page at 2× resolution on a solid white
+background, centred on the origin, and stitches them top-to-bottom into a single
+PNG with a hairline between pages. Each page keeps the window's dimensions, so a
+student with the same number of pages produces an identically sized image.
 
 Nothing is stored: reloading the page clears the board.
 

@@ -16,19 +16,27 @@
   var EXPORT_SCALE = 2;
 
   var W = 0, H = 0, DPR = 1;
+  var MAX_PAGES = 12;
+
+  // Each page is its own board with an independent undo/redo history. Tools,
+  // colour, width and the origin toggle are shared across every page.
+  function makePage() {
+    return { objects: [], history: [], future: [] };
+  }
 
   var state = {
     tool: 'pen',
     color: '#111111',
     width: 4,
-    objects: [],
-    history: [],
-    future: [],
+    pages: [makePage()],
+    current: 0,
     showOrigin: true,
     originAutoHidden: false,
     draft: null,
     editor: null
   };
+
+  function page() { return state.pages[state.current]; }
 
   /* ------------------------------------------------------------------ *
    * Canvas sizing
@@ -128,12 +136,13 @@
   }
 
   function drawScene(c, opts) {
+    var objs = (opts.page || page()).objects;
     c.save();
     c.fillStyle = '#ffffff';
     c.fillRect(-W / 2, -H / 2, W, H);
     if (opts.origin) drawOrigin(c);
-    for (var i = 0; i < state.objects.length; i++) {
-      var o = state.objects[i];
+    for (var i = 0; i < objs.length; i++) {
+      var o = objs[i];
       if (o._erasing) continue;
       drawObject(c, o);
     }
@@ -152,14 +161,14 @@
    * ------------------------------------------------------------------ */
 
   function commit(entry) {
-    state.history.push(entry);
-    state.future.length = 0;
+    page().history.push(entry);
+    page().future.length = 0;
     syncHistoryButtons();
   }
 
   function addObject(o) {
-    var index = state.objects.length;
-    state.objects.push(o);
+    var index = page().objects.length;
+    page().objects.push(o);
     commit({ type: 'add', index: index, items: [o] });
     autoHideOrigin();
   }
@@ -169,50 +178,50 @@
     if (!list.length) return;
     var removed = [];
     for (var i = 0; i < list.length; i++) {
-      var idx = state.objects.indexOf(list[i]);
+      var idx = page().objects.indexOf(list[i]);
       if (idx !== -1) removed.push({ index: idx, obj: list[i] });
     }
     if (!removed.length) return;
     removed.sort(function (a, b) { return b.index - a.index; });
-    for (var j = 0; j < removed.length; j++) state.objects.splice(removed[j].index, 1);
+    for (var j = 0; j < removed.length; j++) page().objects.splice(removed[j].index, 1);
     removed.sort(function (a, b) { return a.index - b.index; });
     commit({ type: 'remove', items: removed });
   }
 
   function undo() {
-    var e = state.history.pop();
+    var e = page().history.pop();
     if (!e) return;
     if (e.type === 'add') {
-      state.objects.splice(e.index, e.items.length);
+      page().objects.splice(e.index, e.items.length);
     } else {
       for (var i = 0; i < e.items.length; i++) {
-        state.objects.splice(e.items[i].index, 0, e.items[i].obj);
+        page().objects.splice(e.items[i].index, 0, e.items[i].obj);
       }
     }
-    state.future.push(e);
+    page().future.push(e);
     syncHistoryButtons();
     render();
   }
 
   function redo() {
-    var e = state.future.pop();
+    var e = page().future.pop();
     if (!e) return;
     if (e.type === 'add') {
       var args = [e.index, 0].concat(e.items);
-      Array.prototype.splice.apply(state.objects, args);
+      Array.prototype.splice.apply(page().objects, args);
     } else {
       for (var i = e.items.length - 1; i >= 0; i--) {
-        state.objects.splice(e.items[i].index, 1);
+        page().objects.splice(e.items[i].index, 1);
       }
     }
-    state.history.push(e);
+    page().history.push(e);
     syncHistoryButtons();
     render();
   }
 
   function syncHistoryButtons() {
-    undoBtn.disabled = state.history.length === 0;
-    redoBtn.disabled = state.future.length === 0;
+    undoBtn.disabled = page().history.length === 0;
+    redoBtn.disabled = page().future.length === 0;
   }
 
   function autoHideOrigin() {
@@ -263,8 +272,8 @@
   }
 
   function topHit(p) {
-    for (var i = state.objects.length - 1; i >= 0; i--) {
-      var o = state.objects[i];
+    for (var i = page().objects.length - 1; i >= 0; i--) {
+      var o = page().objects[i];
       if (!o._erasing && hits(o, p)) return o;
     }
     return null;
@@ -524,13 +533,80 @@
   });
 
   clearBtn.addEventListener('click', function () {
-    if (!state.objects.length) return;
+    if (!page().objects.length) return;
     if (!window.confirm('Clear the whole board?')) return;
-    removeObjects(state.objects.slice());
+    removeObjects(page().objects.slice());
     render();
   });
 
   saveBtn.addEventListener('click', download);
+
+  /* ------------------------------------------------------------------ *
+   * Pages
+   * ------------------------------------------------------------------ */
+
+  var pageTabs = document.getElementById('pageTabs');
+  var addBtn   = document.getElementById('addPageBtn');
+  var delBtn   = document.getElementById('delPageBtn');
+
+  function renderPages() {
+    pageTabs.innerHTML = '';
+    for (var i = 0; i < state.pages.length; i++) {
+      var t = document.createElement('button');
+      t.className = 'pagetab' + (i === state.current ? ' is-on' : '');
+      t.textContent = String(i + 1);
+      t.dataset.page = i;
+      t.title = 'Page ' + (i + 1);
+      t.setAttribute('aria-label', 'Page ' + (i + 1));
+      pageTabs.appendChild(t);
+    }
+    addBtn.disabled = state.pages.length >= MAX_PAGES;
+    delBtn.disabled = state.pages.length <= 1;
+  }
+
+  function leaveCurrentPage() {
+    if (state.editor) commitEditor();
+    if (drag) endDrag();
+    state.draft = null;
+  }
+
+  function switchPage(i) {
+    if (i < 0 || i >= state.pages.length || i === state.current) return;
+    leaveCurrentPage();
+    state.current = i;
+    renderPages();
+    syncHistoryButtons();
+    render();
+  }
+
+  function addPage() {
+    if (state.pages.length >= MAX_PAGES) return;
+    leaveCurrentPage();
+    state.pages.push(makePage());
+    state.current = state.pages.length - 1;
+    renderPages();
+    syncHistoryButtons();
+    render();
+  }
+
+  function deletePage() {
+    if (state.pages.length <= 1) return;
+    if (page().objects.length &&
+        !window.confirm('Delete page ' + (state.current + 1) + '?')) return;
+    leaveCurrentPage();
+    state.pages.splice(state.current, 1);
+    if (state.current >= state.pages.length) state.current = state.pages.length - 1;
+    renderPages();
+    syncHistoryButtons();
+    render();
+  }
+
+  pageTabs.addEventListener('click', function (e) {
+    var t = e.target.closest('.pagetab');
+    if (t) switchPage(Number(t.dataset.page));
+  });
+  addBtn.addEventListener('click', addPage);
+  delBtn.addEventListener('click', deletePage);
 
   /* ------------------------------------------------------------------ *
    * RGB picker
@@ -600,13 +676,34 @@
    * Export
    * ------------------------------------------------------------------ */
 
+  // Stitch every page into one tall PNG: each page keeps the window's aspect
+  // ratio and is stacked top-to-bottom, so the export is centred exactly as a
+  // single board was and every page shares identical dimensions.
   function renderExport() {
+    var n = state.pages.length;
+    var pw = Math.round(W * EXPORT_SCALE);
+    var ph = Math.round(H * EXPORT_SCALE);
     var out = document.createElement('canvas');
-    out.width = Math.round(W * EXPORT_SCALE);
-    out.height = Math.round(H * EXPORT_SCALE);
+    out.width = pw;
+    out.height = ph * n;
     var c = out.getContext('2d');
-    c.setTransform(EXPORT_SCALE, 0, 0, EXPORT_SCALE, out.width / 2, out.height / 2);
-    drawScene(c, { origin: false, draft: false });
+    for (var i = 0; i < n; i++) {
+      c.setTransform(EXPORT_SCALE, 0, 0, EXPORT_SCALE, pw / 2, ph * i + ph / 2);
+      drawScene(c, { origin: false, draft: false, page: state.pages[i] });
+    }
+    // hairline between pages so the seams are legible when stitched
+    if (n > 1) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.strokeStyle = '#e8e8e6';
+      c.lineWidth = 1;
+      for (var s = 1; s < n; s++) {
+        var y = Math.round(ph * s) + 0.5;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(pw, y);
+        c.stroke();
+      }
+    }
     return out;
   }
 
@@ -652,6 +749,9 @@
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); download(); return; }
     if (mod) return;
 
+    if (e.key === '[') { switchPage(state.current - 1); return; }
+    if (e.key === ']') { switchPage(state.current + 1); return; }
+
     var k = e.key.toLowerCase();
     if (KEYS[k]) { setTool(KEYS[k]); return; }
     if (k === 'o') { state.originAutoHidden = true; setOrigin(!state.showOrigin); }
@@ -670,6 +770,7 @@
 
   setTool('pen');
   setColor('#111111', toolbar.querySelector('.swatch[data-color="#111111"]'));
+  renderPages();
   resize();
 
   if (document.fonts && document.fonts.ready) {
