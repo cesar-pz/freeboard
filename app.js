@@ -14,6 +14,8 @@
   var LINE_HEIGHT = 1.35;
   var TEXT_SIZE = { 2: 16, 4: 24, 8: 36, 16: 56 };
   var EXPORT_SCALE = 2;
+  // Notepad export layout (world px, before EXPORT_SCALE)
+  var NOTE = { size: 16, line: 1.5, pad: 40, head: 13, gap: 16, muted: '#8a8a86' };
 
   var W = 0, H = 0, DPR = 1;
   var MAX_PAGES = 12;
@@ -609,6 +611,24 @@
   delBtn.addEventListener('click', deletePage);
 
   /* ------------------------------------------------------------------ *
+   * Notepad
+   * ------------------------------------------------------------------ */
+
+  var notesBtn = document.getElementById('notesBtn');
+  var notepad  = document.getElementById('notepad');
+  var noteText = document.getElementById('noteText');
+
+  function setNotes(open) {
+    notepad.hidden = !open;
+    notesBtn.classList.toggle('is-on', open);
+    notesBtn.setAttribute('aria-pressed', String(open));
+    if (open) noteText.focus();
+  }
+
+  notesBtn.addEventListener('click', function () { setNotes(notepad.hidden); });
+  document.getElementById('noteClose').addEventListener('click', function () { setNotes(false); });
+
+  /* ------------------------------------------------------------------ *
    * RGB picker
    * ------------------------------------------------------------------ */
 
@@ -676,27 +696,88 @@
    * Export
    * ------------------------------------------------------------------ */
 
+  // Word-wrap plain text to a pixel width, preserving explicit line breaks and
+  // hard-breaking any single word too long to fit.
+  function wrapText(m, text, maxW) {
+    var out = [];
+    var paras = text.split('\n');
+    for (var p = 0; p < paras.length; p++) {
+      var words = paras[p].split(' ');
+      var line = '';
+      for (var i = 0; i < words.length; i++) {
+        var word = words[i];
+        var candidate = line === '' ? word : line + ' ' + word;
+        if (m.measureText(candidate).width <= maxW) { line = candidate; continue; }
+        if (line !== '') { out.push(line); line = ''; }
+        if (m.measureText(word).width <= maxW) {
+          line = word;
+        } else {
+          var chunk = '';
+          for (var ch = 0; ch < word.length; ch++) {
+            if (chunk !== '' && m.measureText(chunk + word[ch]).width > maxW) {
+              out.push(chunk); chunk = word[ch];
+            } else { chunk += word[ch]; }
+          }
+          line = chunk;
+        }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+
   // Stitch every page into one tall PNG: each page keeps the window's aspect
   // ratio and is stacked top-to-bottom, so the export is centred exactly as a
-  // single board was and every page shares identical dimensions.
+  // single board was and every page shares identical dimensions. If the notepad
+  // holds text, it is rendered as a final section appended beneath the pages.
   function renderExport() {
     var n = state.pages.length;
     var pw = Math.round(W * EXPORT_SCALE);
     var ph = Math.round(H * EXPORT_SCALE);
+
+    var note = (noteText.value || '').replace(/\s+$/, '');
+    var noteLines = null, noteBodyTop = 0, noteWorldH = 0, noteDeviceH = 0;
+    if (note) {
+      var m = document.createElement('canvas').getContext('2d');
+      m.font = NOTE.size + 'px ' + FONT;
+      noteLines = wrapText(m, note, W - NOTE.pad * 2);
+      noteBodyTop = NOTE.pad + NOTE.head + NOTE.gap;
+      noteWorldH = noteBodyTop + noteLines.length * NOTE.size * NOTE.line + NOTE.pad;
+      noteDeviceH = Math.round(noteWorldH * EXPORT_SCALE);
+    }
+
     var out = document.createElement('canvas');
     out.width = pw;
-    out.height = ph * n;
+    out.height = ph * n + noteDeviceH;
     var c = out.getContext('2d');
+
     for (var i = 0; i < n; i++) {
       c.setTransform(EXPORT_SCALE, 0, 0, EXPORT_SCALE, pw / 2, ph * i + ph / 2);
       drawScene(c, { origin: false, draft: false, page: state.pages[i] });
     }
-    // hairline between pages so the seams are legible when stitched
-    if (n > 1) {
+
+    if (note) {
+      c.setTransform(EXPORT_SCALE, 0, 0, EXPORT_SCALE, 0, ph * n);
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 0, W, noteWorldH);
+      c.textBaseline = 'top';
+      c.fillStyle = NOTE.muted;
+      c.font = '500 ' + NOTE.head + 'px ' + FONT;
+      c.fillText('Notes', NOTE.pad, NOTE.pad);
+      c.fillStyle = '#111111';
+      c.font = NOTE.size + 'px ' + FONT;
+      for (var k = 0; k < noteLines.length; k++) {
+        c.fillText(noteLines[k], NOTE.pad, noteBodyTop + k * NOTE.size * NOTE.line);
+      }
+    }
+
+    // hairline between every stitched section (pages, and the note if present)
+    var seams = n - 1 + (note ? 1 : 0);
+    if (seams > 0) {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.strokeStyle = '#e8e8e6';
       c.lineWidth = 1;
-      for (var s = 1; s < n; s++) {
+      for (var s = 1; s <= seams; s++) {
         var y = Math.round(ph * s) + 0.5;
         c.beginPath();
         c.moveTo(0, y);
@@ -755,6 +836,7 @@
     var k = e.key.toLowerCase();
     if (KEYS[k]) { setTool(KEYS[k]); return; }
     if (k === 'o') { state.originAutoHidden = true; setOrigin(!state.showOrigin); }
+    if (k === 'n') { setNotes(notepad.hidden); return; }
     if (k === 'escape') closePanel();
   });
 

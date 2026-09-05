@@ -16,7 +16,16 @@ no server, no saved data. Students open the page and draw.
 | Eraser | `E` | Click or drag over a shape to remove the whole shape |
 
 Other shortcuts: `Ctrl/⌘+Z` undo, `Ctrl/⌘+Shift+Z` redo, `O` toggle the origin,
-`[` / `]` previous / next page, `Ctrl/⌘+S` download the PNG.
+`N` toggle the notepad, `[` / `]` previous / next page, `Ctrl/⌘+S` download the
+PNG.
+
+## Notepad
+
+A collapsible plain-text notepad (the note button in the toolbar, or `N`) for
+typing lesson notes alongside the drawing — one note shared across every page.
+On export the note text is rendered and appended as a final section beneath the
+pages. An empty notepad adds nothing to the export. Like the board, the note is
+not saved: reloading clears it.
 
 ## Pages
 
@@ -42,7 +51,8 @@ the crosshair button or `O`. **It is never included in the exported PNG.**
 The download button exports every page at 2× resolution on a solid white
 background, centred on the origin, and stitches them top-to-bottom into a single
 PNG with a hairline between pages. Each page keeps the window's dimensions, so a
-student with the same number of pages produces an identically sized image.
+student with the same number of pages produces an identically sized image. If
+the notepad holds text, it is appended as a final section below the pages.
 
 Nothing is stored: reloading the page clears the board.
 

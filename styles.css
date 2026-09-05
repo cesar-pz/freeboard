@@ -148,6 +148,50 @@ body{
 .pagebtn:disabled{opacity:.25;cursor:default;background:transparent}
 .pagetab:focus-visible,.pagebtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
+/* ---------- notepad ---------- */
+#notepad{
+  position:fixed;
+  top:70px;
+  right:14px;
+  width:min(340px, calc(100vw - 28px));
+  height:min(60vh, 520px);
+  display:flex;
+  flex-direction:column;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+#notepad[hidden]{display:none}
+.np-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 8px 8px 14px;
+  font-weight:500;font-size:13px;letter-spacing:.01em;
+  border-bottom:1px solid var(--line);
+}
+.np-close{width:28px;height:28px}
+.np-close svg{width:16px;height:16px}
+.np-text{
+  flex:1;
+  width:100%;
+  margin:0;
+  padding:12px 14px;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  font-family:inherit;
+  font-size:15px;
+  line-height:1.5;
+  resize:none;
+  outline:none;
+}
+.np-text::placeholder{color:#b8b8b3}
+
+@media (max-width:560px){
+  #notepad{top:58px;height:min(56vh, 460px)}
+}
+
 /* ---------- rgb panel ---------- */
 .panel{
   position:fixed;
@@ -198,4 +242,4 @@ body{
   .sep{margin:3px 2px}
   #pages{top:10px}
 }
-@media print{ #toolbar,#pages,.panel{display:none} }
+@media print{ #toolbar,#pages,#notepad,.panel{display:none} }

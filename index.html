@@ -27,6 +27,16 @@
   </button>
 </div>
 
+<div id="notepad" hidden>
+  <div class="np-head">
+    <span>Notes</span>
+    <button class="btn np-close" id="noteClose" title="Close notes" aria-label="Close notes">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <textarea id="noteText" class="np-text" placeholder="Type notes… they'll be added to the bottom of the export." spellcheck="false"></textarea>
+</div>
+
 <div id="rgbPanel" class="panel" hidden>
   <div class="panel-row">
     <span class="panel-title">Custom color</span>
@@ -94,6 +104,9 @@
     </button>
     <button class="btn is-on" id="originBtn" title="Show origin (O)" aria-label="Show origin" aria-pressed="true">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg>
+    </button>
+    <button class="btn" id="notesBtn" title="Notes (N)" aria-label="Notes" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg>
     </button>
     <button class="btn" id="clearBtn" title="Clear board" aria-label="Clear board">
       <svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13"/></svg>
