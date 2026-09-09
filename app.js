@@ -86,6 +86,7 @@
       c.beginPath();
       c.moveTo(o.points[0].x, o.points[0].y);
       for (var i = 1; i < o.points.length; i++) c.lineTo(o.points[i].x, o.points[i].y);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
       c.stroke();
     } else if (o.type === 'line') {
       c.beginPath();
@@ -95,11 +96,13 @@
     } else if (o.type === 'rect') {
       c.beginPath();
       c.rect(o.x, o.y, o.w, o.h);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
       c.stroke();
     } else if (o.type === 'circle') {
       if (o.r <= 0) return;
       c.beginPath();
       c.arc(o.cx, o.cy, o.r, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
       c.stroke();
     } else if (o.type === 'text') {
       c.font = o.size + 'px ' + FONT;
@@ -195,6 +198,8 @@
     if (!e) return;
     if (e.type === 'add') {
       page().objects.splice(e.index, e.items.length);
+    } else if (e.type === 'fill') {
+      e.obj.fill = e.prev;
     } else {
       for (var i = 0; i < e.items.length; i++) {
         page().objects.splice(e.items[i].index, 0, e.items[i].obj);
@@ -211,6 +216,8 @@
     if (e.type === 'add') {
       var args = [e.index, 0].concat(e.items);
       Array.prototype.splice.apply(page().objects, args);
+    } else if (e.type === 'fill') {
+      e.obj.fill = e.next;
     } else {
       for (var i = e.items.length - 1; i >= 0; i--) {
         page().objects.splice(e.items[i].index, 1);
@@ -282,6 +289,47 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Fill (interior hit testing)
+   * ------------------------------------------------------------------ */
+
+  function pointInPolygon(p, pts) {
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var yi = pts[i].y, yj = pts[j].y;
+      if ((yi > p.y) !== (yj > p.y)) {
+        var x = (pts[j].x - pts[i].x) * (p.y - yi) / (yj - yi) + pts[i].x;
+        if (p.x < x) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  // Only closed shapes have an interior to fill: rectangles, circles, and pen
+  // paths of three or more points (treated as an implicitly closed polygon).
+  function inside(o, p) {
+    if (o.type === 'rect') {
+      var x1 = Math.min(o.x, o.x + o.w), x2 = Math.max(o.x, o.x + o.w);
+      var y1 = Math.min(o.y, o.y + o.h), y2 = Math.max(o.y, o.y + o.h);
+      return p.x >= x1 && p.x <= x2 && p.y >= y1 && p.y <= y2;
+    }
+    if (o.type === 'circle') return Math.hypot(p.x - o.cx, p.y - o.cy) <= o.r;
+    if (o.type === 'path' && o.points.length >= 3) return pointInPolygon(p, o.points);
+    return false;
+  }
+
+  function fillAt(p) {
+    var target = null;
+    for (var i = page().objects.length - 1; i >= 0; i--) {
+      var o = page().objects[i];
+      if (!o._erasing && inside(o, p)) { target = o; break; }
+    }
+    if (!target || target.fill === state.color) return;
+    commit({ type: 'fill', obj: target, prev: target.fill, next: state.color });
+    target.fill = state.color;
+    render();
+  }
+
+  /* ------------------------------------------------------------------ *
    * Pointer interaction
    * ------------------------------------------------------------------ */
 
@@ -322,6 +370,11 @@
 
     if (state.tool === 'text') {
       openEditor(p);
+      return;
+    }
+
+    if (state.tool === 'fill') {
+      fillAt(p);
       return;
     }
 
@@ -813,7 +866,7 @@
    * Keyboard
    * ------------------------------------------------------------------ */
 
-  var KEYS = { p: 'pen', l: 'line', r: 'rect', s: 'square', c: 'circle', t: 'text', e: 'eraser' };
+  var KEYS = { p: 'pen', l: 'line', r: 'rect', s: 'square', c: 'circle', t: 'text', e: 'eraser', f: 'fill' };
 
   window.addEventListener('keydown', function (e) {
     if (state.editor) return;

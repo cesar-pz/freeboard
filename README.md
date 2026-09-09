@@ -13,6 +13,7 @@ no server, no saved data. Students open the page and draw.
 | Square | `S` | Always square |
 | Circle | `C` | Click the **centre**, drag outwards |
 | Text | `T` | Click, type, then `Esc` (or click away) to place it. Comfortaa only |
+| Fill | `F` | Click inside a rectangle, circle, or closed pen loop to fill it with the current colour |
 | Eraser | `E` | Click or drag over a shape to remove the whole shape |
 
 Other shortcuts: `Ctrl/⌘+Z` undo, `Ctrl/⌘+Shift+Z` redo, `O` toggle the origin,
